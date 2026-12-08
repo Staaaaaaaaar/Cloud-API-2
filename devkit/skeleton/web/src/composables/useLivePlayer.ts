@@ -95,11 +95,15 @@ export function useLivePlayer() {
     }
 
     if (!window.DJILivePlayer.isLivePlayerInitialized()) {
+      const { sdkAuthKey, sdkAuthValue } = cfg
       const initOptions: LivePlayerInitOptions = {
         assetHost: cfg.address,
         serverUrl: cfg.baseUrl,
-        auth: {
-          authKeys: ['X-User-Token', 'X-Auth-Token'],
+        auth: sdkAuthKey && sdkAuthValue ? {
+          authKeys: [sdkAuthKey],
+          headers: () => ({ [sdkAuthKey]: sdkAuthValue }),
+        } : {
+          authKeys: ['X-User-Token'],
           headers: () => ({
             'X-User-Token': localStorage.getItem('x-user-token') ?? '',
           }),

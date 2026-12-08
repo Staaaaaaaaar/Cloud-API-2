@@ -1,13 +1,13 @@
 # FH Skeleton 本地 SDK 部署 Docker Compose
 #
 # 基于 docker/docker-compose.yml（源码构建）+ deploy-compose.yml（MySQL + 完整 env）
-# 适用于本地 Apple Silicon 机器，SDK 模式连接真实 DJI Cloud API 2。
+# 使用 AMD64 SDK 连接真实 DJI Cloud API 2。部署配置见 docs/http-demo-deployment.md。
 #
 # 用法：
 #   cd skeleton
-#   DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose \
+#   docker compose \
 #     -f docker-compose.local-sdk.yml \
-#     --env-file deploy.env.local-sdk \
+#     --env-file /path/to/fh-skeleton.env \
 #     up --build -d
 #
 # 停止：
@@ -38,17 +38,20 @@ services:
     build:
       context: ..
       dockerfile: skeleton/docker/Dockerfile
+      args:
+        SDK_ARCH: amd64
       platforms:
         - linux/amd64
     container_name: fh-skeleton-server
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: ${FH_PROFILE:-sdk}
       FH_DB_URL: jdbc:mysql://mysql:3306/fh_skeleton?useSSL=${FH_DB_USE_SSL:-false}&allowPublicKeyRetrieval=true&serverTimezone=UTC
       FH_DB_USERNAME: ${FH_DB_USERNAME:-root}
       FH_DB_PASSWORD: ${FH_DB_PASSWORD:?FH_DB_PASSWORD must be set}
       FH_JWT_SECRET: "${FH_JWT_SECRET:?FH_JWT_SECRET must be set}"
+      FH_USER_REGISTRATION_ENABLED: ${FH_USER_REGISTRATION_ENABLED:-false}
       FH_SKELETON_SDK_TOKEN: ${FH_SKELETON_SDK_TOKEN:-}
       FH_SKELETON_SDK_ADDRESS: ${FH_SKELETON_SDK_ADDRESS:-}
       FH_SKELETON_SDK_PORT: ${FH_SKELETON_SDK_PORT:-443}
@@ -91,10 +94,13 @@ services:
         VITE_TIANDITU_KEY:        ${VITE_TIANDITU_KEY:-}
     container_name: fh-skeleton-web
     ports:
-      - "80:8080"
+      - "${FH_DEMO_BIND_ADDRESS:-127.0.0.1}:${FH_DEMO_HTTP_PORT:-80}:8080"
     environment:
       VITE_FH2_ADDRESS: ${VITE_FH2_ADDRESS:-}
       VITE_FH2_PORT: ${VITE_FH2_PORT:-30812}
+      VITE_FH2_ASSET_HOST: ${VITE_FH2_ASSET_HOST:-}
+      FH2_ASSET_UPSTREAM: ${FH2_ASSET_UPSTREAM:-}
+      FH2_API_UPSTREAM: ${FH2_API_UPSTREAM:-}
       VITE_FH2_WSS_URL: ${VITE_FH2_WSS_URL:-}
       VITE_FH2_PRJ_ID: ${VITE_FH2_PRJ_ID:-}
       VITE_FH2_SDK_AUTH_KEY: ${VITE_FH2_SDK_AUTH_KEY:-}
